@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol{
+  ADMIN
+  CAJERO
+  CLIENTE
+}
+
+enum Canal{
+  MOSTRADOR
+  WEB
+}
+
+enum EstadoVenta{
+  PENDIENTE
+  PAGADO
+  EN_CAMINO
+  ENTREGADO
+  CANCELADO
+}
+
+enum MetodoPago{
+  EFECTIVO
+  TARJETA
+  QR
+}
+
+enum EstadoCaja{
+  ABIERTA
+  CERRADA
+}
+
+model Categoria{
+  id Int @id @default(autoincrement())
+  nombre String @unique
+  productos Producto[]
+}
+
+model Usuario{
+  id Int @id @default(autoincrement())
+  email String @unique
+  password String
+  rol Rol @default(CLIENTE)
+  cliente Cliente?
+  ventas Venta[]
+  cajas Caja[]
+}
+
+model Cliente{
+  id Int @id @default(autoincrement())
+  nombre String
+  telefono String?
+  usuarioId Int @unique
+  usuario Usuario @relation(fields: [usuarioId],references: [id])
+  direcciones Direccion[]
+  ventas Venta[]
+}
+model Direccion{
+  id Int @id @default(autoincrement())
+  calle String
+  ciudad String
+  referencia String?
+  clienteId Int
+  cliente Cliente @relation(fields: [clienteId],references: [id])
+  ventas Venta[]
+}
+
+model Producto{
+  id Int @id @default(autoincrement())
+  nombre String
+  descripcion String?
+  costoAdquisicion Decimal
+  precioVenta Decimal @db.Decimal(10,2)
+  stock Int @default(0)
+  categoriaId Int
+  categoria Categoria @relation(fields: [categoriaId],references: [id])
+  detallesVenta DetalleVenta[]
+}
+
+model Venta{
+  id Int @id @default(autoincrement())
+  canal Canal
+  estado EstadoVenta
+  total Decimal
+  fecha DateTime @default(now())
+  usuarioId Int
+  usuario Usuario @relation(fields: [usuarioId],references: [id])
+  clienteId Int?
+  cliente Cliente? @relation(fields: [clienteId],references: [id])
+  direccionId Int?
+  direccion Direccion? @relation(fields: [direccionId],references: [id])
+  cajaId Int?
+  caja Caja? @relation(fields: [cajaId],references: [id])
+  detalles DetalleVenta[]
+  pagos Pago[]
+}
+
+model DetalleVenta{
+  id Int @id @default(autoincrement())
+  cantidad Int
+  precioUnitario Decimal
+  ventaId Int  
+  venta Venta @relation(fields: [ventaId],references: [id])
+  productoId Int
+  producto Producto @relation(fields: [productoId],references: [id])
+}
+
+model Caja{
+  id Int @id @default(autoincrement())
+  fechaApertura DateTime @default(now())
+  montoInicial Decimal
+  fechaCierre DateTime?
+  montoFinal Decimal?
+  estado EstadoCaja
+  usuarioId Int
+  usuario Usuario @relation(fields: [usuarioId],references: [id])
+  ventas Venta[]
+}
+
+model Pago{
+  id Int @id @default(autoincrement())
+  monto Decimal
+  metodo MetodoPago
+  fecha DateTime @default(now())
+  ventaId Int
+  venta Venta @relation(fields: [ventaId],references: [id])
+}
