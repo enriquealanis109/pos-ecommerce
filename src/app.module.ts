@@ -4,9 +4,10 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { CategoriaModule } from './categoria/categoria.module';
 import { ProductoModule } from './producto/producto.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
-  imports: [PrismaModule, CategoriaModule, ProductoModule],
+  imports: [PrismaModule, CategoriaModule, ProductoModule, AuthModule],
   controllers: [AppController],
   providers: [AppService],
 })
