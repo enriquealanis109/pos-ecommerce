@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { EstadoVenta, Canal } from '../generated/prisma/enums';
 import { CreateVentaDto } from './dto/create-venta.dto';
+import { CheckoutDto } from './dto/checkout.dto';
 
 @Injectable()
 export class VentasService {
@@ -99,6 +100,71 @@ export class VentasService {
       return tx.venta.update({
         where: { id },
         data: { estado: EstadoVenta.CANCELADO },
+      });
+    });
+  }
+
+  async checkoutWeb(usuarioId: number, dto: CheckoutDto) {
+    const cliente = await this.prisma.cliente.findUnique({
+      where: { usuarioId },
+    });
+    if (!cliente)
+      throw new BadRequestException(
+        'Necesitas un perFIL de cliente para comprar',
+      );
+
+    const direccion = await this.prisma.direccion.findUnique({
+      where: { id: dto.direccionId },
+    });
+    if (!direccion || direccion.clienteId !== cliente.id) {
+      throw new BadRequestException('La direccion no es valida o no es tuya');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      let total = 0;
+      const detalles: {
+        productoId: number;
+        cantidad: number;
+        precioUnitario: number;
+      }[] = [];
+
+      for (const item of dto.items) {
+        const producto = await tx.producto.findUnique({
+          where: { id: item.productoId },
+        });
+        if (!producto)
+          throw new NotFoundException(
+            `El producto ${item.productoId} no existe`,
+          );
+
+        const actualizado = await tx.producto.updateMany({
+          where: { id: item.productoId, stock: { gte: item.cantidad } },
+          data: { stock: { decrement: item.cantidad } },
+        });
+        if (actualizado.count === 0) {
+          throw new BadRequestException(
+            `Stock insuficiente de "${producto.nombre}"`,
+          );
+        }
+        total += Number(producto.precioVenta) * item.cantidad;
+        detalles.push({
+          productoId: item.productoId,
+          cantidad: item.cantidad,
+          precioUnitario: Number(producto.precioVenta),
+        });
+      }
+
+      return tx.venta.create({
+        data: {
+          canal: Canal.WEB,
+          estado: EstadoVenta.PENDIENTE,
+          total,
+          usuarioId,
+          clienteId: cliente.id,
+          direccionId: direccion.id,
+          detalles: { create: detalles },
+        },
+        include: { detalles: true, direccion: true },
       });
     });
   }
