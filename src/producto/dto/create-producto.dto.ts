@@ -6,9 +6,7 @@ import {
   IsInt,
   IsPositive,
   Min,
-  IsIn,
 } from 'class-validator';
-import { NumericLiteral } from 'typescript';
 
 export class CreateProductoDto {
   @IsString()
