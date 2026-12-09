@@ -42,4 +42,35 @@ export class ProductoService {
   remove(id: number) {
     return this.prisma.producto.delete({ where: { id } });
   }
+
+  catalagoPublico() {
+    return this.prisma.producto.findMany({
+      where: { stock: { gt: 0 } },
+      select: {
+        id: true,
+        nombre: true,
+        descripcion: true,
+        precioVenta: true,
+        stock: true,
+        categoria: { select: { id: true, nombre: true } },
+      },
+    });
+  }
+
+  async catalogoDetalle(id: number) {
+    const producto = await this.prisma.producto.findFirst({
+      where: { stock: { gt: 0 } },
+      select: {
+        id: true,
+        nombre: true,
+        descripcion: true,
+        precioVenta: true,
+        stock: true,
+        categoria: { select: { id: true, nombre: true } },
+      },
+    });
+    if (!producto) {
+      throw new NotFoundException(`El producto ${id} no está disponible`);
+    }
+  }
 }

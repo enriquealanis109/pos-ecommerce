@@ -17,6 +17,7 @@ import { VentasService } from './ventas.service';
 import { CreateVentaDto } from './dto/create-venta.dto';
 import { CheckoutDto } from './dto/checkout.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CambiarEstadoDto } from './dto/cambiar-estado.dto';
 
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -53,5 +54,11 @@ export class VentasController {
   @Roles(Rol.CLIENTE)
   checkout(@Body() dto: CheckoutDto, @Req() req: { user: { id: number } }) {
     return this.ventasService.checkoutWeb(req.user.id, dto);
+  }
+
+  @Patch(':id/estado')
+  @Roles(Rol.ADMIN)
+  avanzarEstado(@Param('id') id: string, @Body() dto: CambiarEstadoDto) {
+    return this.ventasService.avanzarEstado(+id, dto);
   }
 }
