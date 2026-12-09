@@ -43,7 +43,7 @@ export class ProductoService {
     return this.prisma.producto.delete({ where: { id } });
   }
 
-  catalagoPublico() {
+  catalogoPublico() {
     return this.prisma.producto.findMany({
       where: { stock: { gt: 0 } },
       select: {
@@ -59,7 +59,7 @@ export class ProductoService {
 
   async catalogoDetalle(id: number) {
     const producto = await this.prisma.producto.findFirst({
-      where: { stock: { gt: 0 } },
+      where: { id, stock: { gt: 0 } },
       select: {
         id: true,
         nombre: true,
@@ -72,5 +72,6 @@ export class ProductoService {
     if (!producto) {
       throw new NotFoundException(`El producto ${id} no está disponible`);
     }
+    return producto;
   }
 }

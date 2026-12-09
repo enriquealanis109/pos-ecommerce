@@ -9,7 +9,7 @@ export class CatalogoController {
 
   @Get()
   catalogo() {
-    return this.productoService.catalagoPublico();
+    return this.productoService.catalogoPublico();
   }
 
   @Get(':id')
