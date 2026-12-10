@@ -11,7 +11,7 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Sembrando datos...');
+  console.log('Sembrando datos...');
 
   // 2. Una contraseña cifrada para todos (solo para pruebas)
   const passwordHash = await bcrypt.hash('12345678', 10);
