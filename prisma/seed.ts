@@ -11,26 +11,24 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('Sembrando datos...');
+  console.log('Insertando datos...');
 
-  // 2. Una contraseña cifrada para todos (solo para pruebas)
-  const passwordHash = await bcrypt.hash('12345678', 10);
+  // 2. Admin inicial (bootstrap) desde .env — el demás staff lo crea el admin
+  const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@test.com';
+  const adminPassword = process.env.ADMIN_PASSWORD ?? '12345678';
 
-  // 3. Un usuario por cada rol (upsert = crea si no existe, ignora si ya existe)
-  const admin = await prisma.usuario.upsert({
-    where: { email: 'admin@test.com' },
-    update: {},
-    create: { email: 'admin@test.com', password: passwordHash, rol: Rol.ADMIN },
-  });
-  const cajero = await prisma.usuario.upsert({
-    where: { email: 'cajero@test.com' },
+  await prisma.usuario.upsert({
+    where: { email: adminEmail },
     update: {},
     create: {
-      email: 'cajero@test.com',
-      password: passwordHash,
-      rol: Rol.CAJERO,
+      email: adminEmail,
+      password: await bcrypt.hash(adminPassword, 10),
+      rol: Rol.ADMIN,
     },
   });
+
+  // 3. Cliente de ejemplo (dato de prueba, para probar el flujo de compra)
+  const passwordHash = await bcrypt.hash('12345678', 10);
   const clienteUser = await prisma.usuario.upsert({
     where: { email: 'cliente@test.com' },
     update: {},
@@ -101,13 +99,13 @@ async function main() {
   });
 
   console.log(
-    '✅ Listo. Usuarios: admin@test.com / cajero@test.com / cliente@test.com — contraseña: 12345678',
+    `Listo. Admin: ${adminEmail} · Cliente: cliente@test.com — pass: 12345678. (El cajero créalo con /auth/register-staff)`,
   );
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Error:', e);
+    console.error('Error:', e);
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
