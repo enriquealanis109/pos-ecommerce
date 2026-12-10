@@ -7,8 +7,8 @@ import {
   IsOptional,
 } from 'class-validator';
 
-export class RegisterClienteDto {
-  @ApiProperty({ example: 'sergio@cliente.com' })
+export class RegisterDto {
+  @ApiProperty({ example: 'nuevo@cliente.com' })
   @IsEmail()
   email: string;
 
