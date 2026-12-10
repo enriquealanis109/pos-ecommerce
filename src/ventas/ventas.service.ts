@@ -8,10 +8,14 @@ import { EstadoVenta, Canal, MetodoPago } from '../generated/prisma/enums';
 import { CambiarEstadoDto } from './dto/cambiar-estado.dto';
 import { CreateVentaDto } from './dto/create-venta.dto';
 import { CheckoutDto } from './dto/checkout.dto';
+import { PagosService } from '../pagos/pagos.service';
 
 @Injectable()
 export class VentasService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pagos: PagosService,
+  ) {}
 
   async create(dto: CreateVentaDto, usuarioId: number) {
     return this.prisma.$transaction(async (tx) => {
@@ -121,7 +125,7 @@ export class VentasService {
       throw new BadRequestException('La direccion no es valida o no es tuya');
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const venta = await this.prisma.$transaction(async (tx) => {
       let total = 0;
       const detalles: {
         productoId: number;
@@ -168,6 +172,11 @@ export class VentasService {
         include: { detalles: true, direccion: true },
       });
     });
+    const checkout_url = await this.pagos.crearIntencionPago(
+      venta.id,
+      Number(venta.total),
+    );
+    return { venta, checkout_url };
   }
 
   TRANSICIONES: Record<EstadoVenta, EstadoVenta[]> = {
